@@ -25,6 +25,11 @@
         getData()
     })
 
+    // DataTables renders cell values as HTML, so user input has to be escaped.
+    function escapeHtml(value) {
+        return $('<div>').text(value).html()
+    }
+
     function getData(){
 
         $('#loading-filter').show();
@@ -51,16 +56,16 @@
                     array_temp = [];
                     var harga_jual = item.harga_beli + item.harga_beli * item.laba / 100;
                     harga_jual = Math.round(harga_jual)
-                    var kode = item.kode;
+                    var kode = encodeURIComponent(item.kode);
 
                     var html = `<a href="{{url('master-items/view/')}}/` + kode + `" class="btn btn-primary">View</a>`
 
                     $.each(item, function(obj_name, obj_value) {
                         if (obj_name == 'laba') return false;
-                        array_temp.push(obj_value)
+                        array_temp.push(escapeHtml(obj_value))
                     })
                     array_temp.push(harga_jual)
-                    array_temp.push(item.supplier)
+                    array_temp.push(escapeHtml(item.supplier))
                     array_temp.push(html)
 
 
