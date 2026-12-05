@@ -16,22 +16,23 @@ class MasterItemsController extends Controller
 
     public function search(Request $request)
     {
-        $kode = $request->kode;
-        $nama = $request->nama;
-        $hargamin = $request->hargamin;
-        $hargamax = $request->hargamax;
-
-        $data_search = MasterItem::query();
-
-        if (!empty($kode)) {
-            $data_search = $data_search->where('kode', $kode);
-        }
-        if (!empty($nama)) {
-            $data_search = $data_search->where('nama', 'LIKE', '%' . $nama . '%');
-        }
-        if (!empty($hargamin)) {
-            $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
-        }
+        $data_search = MasterItem::query()
+            ->when(
+                $request->filled('kode'),
+                fn ($q) => $q->where('kode', $request->kode)
+            )
+            ->when(
+                $request->filled('nama'),
+                fn ($q) => $q->where('nama', 'LIKE', '%' . $request->nama . '%')
+            )
+            ->when(
+                $request->filled('hargamin'),
+                fn ($q) => $q->where('harga_beli', '>=', $request->hargamin)
+            )
+            ->when(
+                $request->filled('hargamax'),
+                fn ($q) => $q->where('harga_beli', '<=', $request->hargamax)
+            );
 
         $data_search = $data_search->select('kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
 
