@@ -10,7 +10,12 @@ use Illuminate\Validation\Rule;
 
 class CategoriesController extends Controller
 {
-    public function index(Request $request)
+    public function index()
+    {
+        return view('categories.index.index');
+    }
+
+    public function search(Request $request)
     {
         $categories = Category::query()
             ->withCount('items')
@@ -23,15 +28,17 @@ class CategoriesController extends Controller
                 fn ($q) => $q->where('nama', 'LIKE', '%' . $request->nama . '%')
             )
             ->orderBy('kode')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
 
-        return view('categories.index', compact('categories'));
+        return response()->json([
+            'status' => 200,
+            'data' => $categories,
+        ]);
     }
 
     public function create()
     {
-        return view('categories.form', ['category' => new Category()]);
+        return view('categories.form.index', ['category' => new Category()]);
     }
 
     public function store(Request $request)
@@ -43,25 +50,25 @@ class CategoriesController extends Controller
 
     public function show(Category $category)
     {
-        $items = $category->items()->orderBy('kode')->get();
+        $this->loadItems($category);
 
-        return view('categories.show', compact('category', 'items'));
+        return view('categories.single.index', compact('category'));
     }
 
     public function pdf(Category $category)
     {
-        $items = $category->items()->orderBy('kode')->get();
+        $this->loadItems($category);
         $printedAt = now('Asia/Jakarta');
         $filename = 'kategori-' . (Str::slug($category->kode) ?: $category->id) . '.pdf';
 
-        return Pdf::loadView('categories.pdf', compact('category', 'items', 'printedAt'))
+        return Pdf::loadView('categories.pdf', compact('category', 'printedAt'))
             ->setPaper('a4')
             ->download($filename);
     }
 
     public function edit(Category $category)
     {
-        return view('categories.form', compact('category'));
+        return view('categories.form.index', compact('category'));
     }
 
     public function update(Request $request, Category $category)
@@ -76,6 +83,11 @@ class CategoriesController extends Controller
         $category->delete();
 
         return redirect()->route('categories.index')->with('status', 'Kategori berhasil dihapus.');
+    }
+
+    private function loadItems(Category $category): void
+    {
+        $category->load(['items' => fn ($q) => $q->orderBy('kode')]);
     }
 
     private function validateCategory(Request $request, ?Category $category = null): array

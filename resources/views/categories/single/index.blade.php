@@ -52,7 +52,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($items as $item)
+                            @forelse($category->items as $item)
                             <tr>
                                 <td>{{ $item->kode }}</td>
                                 <td>{{ $item->nama }}</td>

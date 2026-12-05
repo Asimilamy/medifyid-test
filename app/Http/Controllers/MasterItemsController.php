@@ -43,7 +43,7 @@ class MasterItemsController extends Controller
         if ($method == 'new') {
             $item = [];
         } else {
-            $item = MasterItem::find($id);
+            $item = MasterItem::with('categories')->findOrFail($id);
         }
         $data['item'] = $item;
         $data['method'] = $method;
@@ -53,7 +53,7 @@ class MasterItemsController extends Controller
 
     public function singleView($kode)
     {
-        $data['data'] = MasterItem::where('kode', $kode)->first();
+        $data['data'] = MasterItem::with('categories')->where('kode', $kode)->firstOrFail();
         return view('master_items.single.index', $data);
     }
 

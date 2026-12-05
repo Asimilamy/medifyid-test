@@ -58,7 +58,7 @@
             </tr>
         </thead>
         <tbody>
-            @forelse($items as $item)
+            @forelse($category->items as $item)
             <tr>
                 <td>{{ $loop->iteration }}</td>
                 <td>{{ $item->kode }}</td>
