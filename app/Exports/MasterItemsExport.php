@@ -48,7 +48,7 @@ class MasterItemsExport extends DefaultValueBinder implements
     {
         return [
             ++$this->number,
-            $item->categories->pluck('nama')->implode(', '),
+            $item->categories->pluck('nama')->implode(', ') ?: '-',
             $item->nama,
             $item->supplier,
             (int) $item->harga_beli,
