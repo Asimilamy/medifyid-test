@@ -1,3 +1,72 @@
+# Local Setup
+
+## Requirements
+
+- PHP 8.2 with the `pdo_mysql`, `mbstring`, `gd`, `zip` and `fileinfo` extensions
+- Composer
+- Node.js and npm
+- MySQL
+
+## Installation
+
+1. Create the databases. The app uses `medify_rekrutmen`; the `recreate-db` command also needs `medify_hospital`.
+
+    ```sql
+    CREATE DATABASE medify_rekrutmen;
+    CREATE DATABASE medify_hospital;
+    ```
+
+2. Install the dependencies.
+
+    ```bash
+    composer install
+    npm install
+    ```
+
+3. Create the environment file.
+
+    ```bash
+    cp .env.example .env
+    php artisan key:generate
+    ```
+
+    Then edit `.env`: set `DB_DATABASE=medify_rekrutmen`, and adjust `DB_USERNAME` and `DB_PASSWORD` to match your MySQL account.
+
+4. Create the tables and link the storage folder, which is needed to display item photos.
+
+    ```bash
+    php artisan migrate
+    php artisan storage:link
+    ```
+
+5. Build the assets and start the server.
+
+    ```bash
+    npm run build
+    php artisan serve
+    ```
+
+    Open http://127.0.0.1:8000. While editing files in `resources/js` or `resources/sass`, run `npm run dev` in a second terminal.
+
+## Login
+
+The migrations create a user for local development: email `123@123`, password `123`. You can also create an account at `/register`. Do not keep this user on a public server.
+
+## Updating an existing copy
+
+```bash
+composer install
+npm install
+php artisan migrate
+npm run build
+```
+
+## Resetting the database
+
+`php artisan recreate-db` **deletes the `medify_rekrutmen` database and all its data**. Run `php artisan migrate` afterwards.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
