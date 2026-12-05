@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MasterItemsExport;
 use App\Models\Category;
 use App\Models\MasterItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 class MasterItemsController extends Controller
 {
@@ -18,23 +20,7 @@ class MasterItemsController extends Controller
 
     public function search(Request $request)
     {
-        $data_search = MasterItem::query()
-            ->when(
-                $request->filled('kode'),
-                fn ($q) => $q->where('kode', $request->kode)
-            )
-            ->when(
-                $request->filled('nama'),
-                fn ($q) => $q->where('nama', 'LIKE', '%' . $request->nama . '%')
-            )
-            ->when(
-                $request->filled('hargamin'),
-                fn ($q) => $q->where('harga_beli', '>=', $request->hargamin)
-            )
-            ->when(
-                $request->filled('hargamax'),
-                fn ($q) => $q->where('harga_beli', '<=', $request->hargamax)
-            );
+        $data_search = MasterItem::filter($request->all());
 
         $data_search = $data_search->select('kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
 
@@ -43,6 +29,13 @@ class MasterItemsController extends Controller
             'status' => 200,
             'data' => $data_search
         ]);
+    }
+
+    public function export(Request $request)
+    {
+        $filename = 'master-items-' . now('Asia/Jakarta')->format('Ymd-His') . '.xlsx';
+
+        return Excel::download(new MasterItemsExport($request->all()), $filename);
     }
 
     public function formView($method, $id = 0)

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -19,6 +20,30 @@ class MasterItem extends Model
     public function categories()
     {
         return $this->belongsToMany(Category::class);
+    }
+
+    /**
+     * Filters shared by the item list and the Excel download. Empty values are ignored.
+     */
+    public function scopeFilter(Builder $query, array $filters)
+    {
+        return $query
+            ->when(
+                filled($filters['kode'] ?? null),
+                fn ($q) => $q->where('kode', $filters['kode'])
+            )
+            ->when(
+                filled($filters['nama'] ?? null),
+                fn ($q) => $q->where('nama', 'LIKE', '%' . $filters['nama'] . '%')
+            )
+            ->when(
+                filled($filters['hargamin'] ?? null),
+                fn ($q) => $q->where('harga_beli', '>=', $filters['hargamin'])
+            )
+            ->when(
+                filled($filters['hargamax'] ?? null),
+                fn ($q) => $q->where('harga_beli', '<=', $filters['hargamax'])
+            );
     }
 
     /**

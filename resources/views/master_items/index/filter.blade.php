@@ -27,5 +27,6 @@
         </div>
     </div>
     <button class="btn btn-primary mt-1 btn-get-data">Filter</button>
+    <button type="button" class="btn btn-outline-secondary mt-1 btn-clear-filter">Clear Filter</button>
     <span id="loading-filter" style="display: none;">Loading...</span>
 </div>

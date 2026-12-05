@@ -20,6 +20,11 @@
         getData()
     })
 
+    $('.btn-clear-filter').click(function() {
+        $('#filter-kode, #filter-nama, #filter-harga-min, #filter-harga-max').val('')
+        getData()
+    })
+
     function getData(){
 
         $('#loading-filter').show();
@@ -28,6 +33,9 @@
         var filter_nama = $('#filter-nama').val()
         var filter_harga_min = $('#filter-harga-min').val()
         var filter_harga_max = $('#filter-harga-max').val()
+        var filters = { kode: filter_kode, nama: filter_nama, hargamin: filter_harga_min, hargamax: filter_harga_max }
+        // The download uses the filters applied to the table, not values typed afterwards.
+        $('#btn-export').attr('href', $('#btn-export').data('url') + '?' + $.param(filters))
         dataTableObj.clear().draw();
 
         $.ajax({
@@ -35,7 +43,7 @@
             dataType: 'json',
             tryCount: 0,
             retryLimit: 3,
-            data: { kode: filter_kode, nama: filter_nama, hargamin: filter_harga_min, hargamax: filter_harga_max },
+            data: filters,
             success: function(results) {
                 var data = results.data
 
