@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Exports\MasterItemsExport;
+use App\Http\Requests\MasterItemFilterRequest;
+use App\Http\Requests\MasterItemRequest;
 use App\Models\Category;
 use App\Models\MasterItem;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
@@ -20,9 +20,9 @@ class MasterItemsController extends Controller
         return view('master_items.index.index');
     }
 
-    public function search(Request $request)
+    public function search(MasterItemFilterRequest $request)
     {
-        $query = MasterItem::filter($this->validateFilters($request))
+        $query = MasterItem::filter($request->validated())
             ->select('id', 'kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier');
 
         return $this->dataTable(
@@ -34,12 +34,11 @@ class MasterItemsController extends Controller
         );
     }
 
-    public function export(Request $request)
+    public function export(MasterItemFilterRequest $request)
     {
-        $filters = $this->validateFilters($request);
         $filename = 'master-items-' . now('Asia/Jakarta')->format('Ymd-His') . '.xlsx';
 
-        return Excel::download(new MasterItemsExport($filters), $filename);
+        return Excel::download(new MasterItemsExport($request->validated()), $filename);
     }
 
     public function formView(mixed $method, $id = 0)
@@ -61,22 +60,9 @@ class MasterItemsController extends Controller
         return view('master_items.single.index', $data);
     }
 
-    public function formSubmit(Request $request, mixed $method, $id = 0)
+    public function formSubmit(MasterItemRequest $request, mixed $method, $id = 0)
     {
-        abort_unless(in_array($method, ['new', 'edit']), 404);
-
-        $validated = $request->validate([
-            'form_token' => ['nullable', 'uuid'],
-            'nama' => ['required', 'string', 'max:255'],
-            'item_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'remove_image' => ['nullable', 'boolean'],
-            'harga_beli' => ['required', 'integer', 'min:0', 'max:2147483647'],
-            'laba' => ['required', 'integer', 'min:0', 'max:2147483647'],
-            'supplier' => ['required', Rule::in(MasterItem::SUPPLIERS)],
-            'jenis' => ['required', Rule::in(MasterItem::JENIS)],
-            'categories' => ['nullable', 'array'],
-            'categories.*' => ['integer', 'distinct', Rule::exists('categories', 'id')->whereNull('deleted_at')],
-        ]);
+        $validated = $request->validated();
 
         // A repeated submit of the same new-item form must not create a second item.
         $token = $method == 'new' && !empty($validated['form_token']) ? 'item-form:' . $validated['form_token'] : null;
@@ -153,16 +139,6 @@ class MasterItemsController extends Controller
             $item->jenis = $this->getRandomJenis();
             $item->save();
         }
-    }
-
-    private function validateFilters(Request $request): array
-    {
-        return $request->validate([
-            'kode' => ['nullable', 'string', 'max:255'],
-            'nama' => ['nullable', 'string', 'max:255'],
-            'hargamin' => ['nullable', 'numeric'],
-            'hargamax' => ['nullable', 'numeric'],
-        ]);
     }
 
     private function getRandomSupplier()

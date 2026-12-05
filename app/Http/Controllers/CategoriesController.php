@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CategoryFilterRequest;
+use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class CategoriesController extends Controller
 {
@@ -15,12 +15,9 @@ class CategoriesController extends Controller
         return view('categories.index.index');
     }
 
-    public function search(Request $request)
+    public function search(CategoryFilterRequest $request)
     {
-        $filters = $request->validate([
-            'kode' => ['nullable', 'string', 'max:255'],
-            'nama' => ['nullable', 'string', 'max:255'],
-        ]);
+        $filters = $request->validated();
 
         $query = Category::query()
             ->withCount('items')
@@ -41,9 +38,9 @@ class CategoriesController extends Controller
         return view('categories.form.index', ['category' => new Category()]);
     }
 
-    public function store(Request $request)
+    public function store(CategoryRequest $request)
     {
-        $category = Category::create($this->validateCategory($request));
+        $category = Category::create($request->validated());
 
         return redirect()->route('categories.show', $category)->with('status', 'Kategori berhasil dibuat.');
     }
@@ -71,9 +68,9 @@ class CategoriesController extends Controller
         return view('categories.form.index', compact('category'));
     }
 
-    public function update(Request $request, Category $category)
+    public function update(CategoryRequest $request, Category $category)
     {
-        $category->update($this->validateCategory($request, $category));
+        $category->update($request->validated());
 
         return redirect()->route('categories.show', $category)->with('status', 'Kategori berhasil diperbarui.');
     }
@@ -88,13 +85,5 @@ class CategoriesController extends Controller
     private function loadItems(Category $category): void
     {
         $category->load(['items' => fn ($q) => $q->orderBy('kode')]);
-    }
-
-    private function validateCategory(Request $request, ?Category $category = null): array
-    {
-        return $request->validate([
-            'kode' => ['required', 'string', 'max:50', Rule::unique('categories', 'kode')->ignore($category)->whereNull('deleted_at')],
-            'nama' => ['required', 'string', 'max:255'],
-        ]);
     }
 }
