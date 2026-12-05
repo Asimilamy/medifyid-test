@@ -69,6 +69,23 @@
         </select>
     </div>
 
+    @php
+        $selectedCategories = session()->hasOldInput()
+            ? old('categories', [])
+            : (!empty($item) ? $item->categories->pluck('id')->all() : []);
+    @endphp
+    <div class="form-group">
+        <label>Kategori</label>
+        @forelse($categories as $category)
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="categories[]" id="category_{{ $category->id }}" value="{{ $category->id }}" @if(in_array($category->id, $selectedCategories)) checked @endif>
+            <label class="form-check-label" for="category_{{ $category->id }}">{{ $category->kode }} - {{ $category->nama }}</label>
+        </div>
+        @empty
+        <div class="form-text">Belum ada kategori. <a href="{{ route('categories.create') }}">Tambah kategori</a></div>
+        @endforelse
+    </div>
+
     <button class="btn btn-primary mt-3">Submit</button>
 
 </form>

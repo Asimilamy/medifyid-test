@@ -16,6 +16,11 @@ class MasterItem extends Model
 
     public const JENIS = ['Obat', 'Alkes', 'Matkes', 'Umum', 'ATK'];
 
+    public function categories()
+    {
+        return $this->belongsToMany(Category::class);
+    }
+
     /**
      * The photo is kept on soft delete so the item can be restored,
      * and removed only once the row is permanently deleted.

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\MasterItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -52,6 +54,7 @@ class MasterItemsController extends Controller
         }
         $data['item'] = $item;
         $data['method'] = $method;
+        $data['categories'] = Category::orderBy('nama')->get();
         return view('master_items.form.index', $data);
     }
 
@@ -73,13 +76,13 @@ class MasterItemsController extends Controller
             'laba' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'supplier' => ['required', Rule::in(MasterItem::SUPPLIERS)],
             'jenis' => ['required', Rule::in(MasterItem::JENIS)],
+            'categories' => ['nullable', 'array'],
+            'categories.*' => ['integer', 'distinct', Rule::exists('categories', 'id')->whereNull('deleted_at')],
         ]);
 
         if ($method == 'new') {
             $data_item = new MasterItem();
-            $kode = MasterItem::count('id');
-            $kode = $kode + 1;
-            $kode = str_pad($kode, 5, '0', STR_PAD_LEFT);
+            $kode = ''; // assigned from the ID once the row exists
             sleep(3);
         } else {
             $data_item = MasterItem::findOrFail($id);
@@ -100,7 +103,17 @@ class MasterItemsController extends Controller
             $data_item->foto = null;
         }
 
-        $data_item->save();
+        DB::transaction(function () use ($data_item, $validated) {
+            $data_item->save();
+
+            // IDs are never reused, so codes stay unique even after items are deleted.
+            if ($data_item->kode === '') {
+                $data_item->kode = str_pad($data_item->id, 5, '0', STR_PAD_LEFT);
+                $data_item->save();
+            }
+
+            $data_item->categories()->sync($validated['categories'] ?? []);
+        });
 
         if ($old_foto && $old_foto !== $data_item->foto) {
             Storage::disk('public')->delete($old_foto);
