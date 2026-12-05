@@ -83,6 +83,29 @@
         </main>
     </div>
     @yield('js')
+    <script>
+        // Block a second submit of any POST form while the first one is still being sent.
+        document.addEventListener('submit', (event) => {
+            const form = event.target;
+            if (event.defaultPrevented || form.method !== 'post') return;
+
+            if (form.dataset.submitting) {
+                event.preventDefault();
+                return;
+            }
+
+            form.dataset.submitting = '1';
+            form.querySelectorAll('button:not([type="button"])').forEach((button) => button.disabled = true);
+        });
+
+        // Re-enable the forms when the page is restored with the browser's back button.
+        window.addEventListener('pageshow', () => {
+            document.querySelectorAll('form[data-submitting]').forEach((form) => {
+                delete form.dataset.submitting;
+                form.querySelectorAll('button').forEach((button) => button.disabled = false);
+            });
+        });
+    </script>
 </body>
 
 </html>

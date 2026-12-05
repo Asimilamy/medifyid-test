@@ -17,23 +17,23 @@ class CategoriesController extends Controller
 
     public function search(Request $request)
     {
-        $categories = Category::query()
+        $filters = $request->validate([
+            'kode' => ['nullable', 'string', 'max:255'],
+            'nama' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $query = Category::query()
             ->withCount('items')
             ->when(
-                $request->filled('kode'),
-                fn ($q) => $q->where('kode', 'LIKE', '%' . $request->kode . '%')
+                filled($filters['kode'] ?? null),
+                fn ($q) => $q->where('kode', 'LIKE', '%' . $filters['kode'] . '%')
             )
             ->when(
-                $request->filled('nama'),
-                fn ($q) => $q->where('nama', 'LIKE', '%' . $request->nama . '%')
-            )
-            ->orderBy('kode')
-            ->get();
+                filled($filters['nama'] ?? null),
+                fn ($q) => $q->where('nama', 'LIKE', '%' . $filters['nama'] . '%')
+            );
 
-        return response()->json([
-            'status' => 200,
-            'data' => $categories,
-        ]);
+        return $this->dataTable($request, $query, Category::count(), ['kode', 'nama', 'items_count']);
     }
 
     public function create()
@@ -93,7 +93,7 @@ class CategoriesController extends Controller
     private function validateCategory(Request $request, ?Category $category = null): array
     {
         return $request->validate([
-            'kode' => ['required', 'string', 'max:50', Rule::unique('categories', 'kode')->ignore($category)],
+            'kode' => ['required', 'string', 'max:50', Rule::unique('categories', 'kode')->ignore($category)->whereNull('deleted_at')],
             'nama' => ['required', 'string', 'max:255'],
         ]);
     }

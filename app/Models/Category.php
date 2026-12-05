@@ -13,6 +13,9 @@ class Category extends Model
 
     protected $fillable = ['kode', 'nama'];
 
+    // Generated column that only backs the unique index on codes.
+    protected $hidden = ['kode_aktif'];
+
     public function items()
     {
         return $this->belongsToMany(MasterItem::class);

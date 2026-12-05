@@ -53,7 +53,7 @@ class MasterItemsExport extends DefaultValueBinder implements
             $item->supplier,
             (int) $item->harga_beli,
             (int) $item->laba,
-            (int) round($item->harga_beli + $item->harga_beli * $item->laba / 100),
+            $item->harga_jual,
         ];
     }
 

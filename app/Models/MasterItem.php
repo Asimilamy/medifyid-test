@@ -17,6 +17,11 @@ class MasterItem extends Model
 
     public const JENIS = ['Obat', 'Alkes', 'Matkes', 'Umum', 'ATK'];
 
+    public function getHargaJualAttribute(): int
+    {
+        return (int) round($this->harga_beli + $this->harga_beli * $this->laba / 100);
+    }
+
     public function categories()
     {
         return $this->belongsToMany(Category::class);

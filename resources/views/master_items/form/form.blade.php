@@ -1,5 +1,8 @@
 <form method="POST" enctype="multipart/form-data">
     @csrf
+    @if($method == 'new')
+    <input type="hidden" name="form_token" value="{{ \Illuminate\Support\Str::uuid() }}">
+    @endif
 
     @if($errors->any())
     <div class="alert alert-danger">

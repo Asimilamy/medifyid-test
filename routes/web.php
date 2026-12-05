@@ -30,12 +30,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/master-items', [App\Http\Controllers\MasterItemsController::class, 'index']);
     Route::get('/master-items/export', [App\Http\Controllers\MasterItemsController::class, 'export'])->name('master-items.export');
-    Route::get('/master-items/search',[App\Http\Controllers\MasterItemsController::class, 'search']);
+    Route::get('/master-items/search', [App\Http\Controllers\MasterItemsController::class, 'search']);
     Route::get('/master-items/form/{method}/{id?}', [App\Http\Controllers\MasterItemsController::class, 'formView']);
     Route::post('/master-items/form/{method}/{id?}', [App\Http\Controllers\MasterItemsController::class, 'formSubmit']);
 
     Route::get('/master-items/view/{kode}', [App\Http\Controllers\MasterItemsController::class, 'singleView']);
-    Route::get('/master-items/delete/{id}', [App\Http\Controllers\MasterItemsController::class, 'delete']);
+    Route::delete('/master-items/delete/{id}', [App\Http\Controllers\MasterItemsController::class, 'delete']);
 
     Route::get('/master-items/update-random-data', [App\Http\Controllers\MasterItemsController::class, 'updateRandomData']);
 });

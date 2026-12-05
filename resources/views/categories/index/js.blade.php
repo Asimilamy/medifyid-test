@@ -3,58 +3,61 @@
 <script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
 
 <script>
+    var filters = {};
+
+    // Filters take effect when applied, so paging and sorting ignore values typed afterwards.
+    function applyFilters() {
+        filters = { kode: $('#filter-kode').val(), nama: $('#filter-nama').val() }
+    }
+
     $(document).ready(function() {
-        $('#table').DataTable({
-            searching: false,
-            order: [[0, 'asc']],
-        });
-        getData()
-    });
+        applyFilters()
 
-    $('.btn-get-data').click(function() {
-        getData()
-    })
+        // render.text() escapes the value, so user input is never treated as HTML.
+        var text = $.fn.dataTable.render.text()
 
-    $('.btn-clear-filter').click(function() {
-        $('#filter-kode, #filter-nama').val('')
-        getData()
-    })
+        var table = $('#table')
+            .on('processing.dt', function(event, settings, processing) {
+                $('#loading-filter').toggle(processing)
+            })
+            .DataTable({
+                searching: false,
+                processing: false,
+                serverSide: true,
+                order: [[0, 'asc']],
+                ajax: {
+                    url: '{{ route("categories.search") }}',
+                    data: function(params) {
+                        return $.extend(params, filters)
+                    },
+                    error: function() {
+                        $('#loading-filter').hide()
+                        alert('Terjadi kesalahan server, tidak dapat mengambil data')
+                    },
+                },
+                columns: [
+                    { data: 'kode', render: text },
+                    { data: 'nama', render: text },
+                    { data: 'items_count' },
+                    {
+                        data: 'id',
+                        orderable: false,
+                        render: function(id) {
+                            return `<a href="{{ url('categories') }}/` + id + `" class="btn btn-primary">View</a>`
+                        },
+                    },
+                ],
+            })
 
-    // DataTables renders cell values as HTML, so user input has to be escaped.
-    function escapeHtml(value) {
-        return $('<div>').text(value).html()
-    }
-
-    function getData(){
-        $('#loading-filter').show();
-        var dataTableObj = $('#table').DataTable();
-        dataTableObj.clear().draw();
-
-        $.ajax({
-            url: '{{ route("categories.search") }}',
-            dataType: 'json',
-            tryCount: 0,
-            retryLimit: 3,
-            data: { kode: $('#filter-kode').val(), nama: $('#filter-nama').val() },
-            success: function(results) {
-                var rows = results.data.map(function(category) {
-                    var html = `<a href="{{ url('categories') }}/` + category.id + `" class="btn btn-primary">View</a>`
-
-                    return [escapeHtml(category.kode), escapeHtml(category.nama), category.items_count, html]
-                });
-
-                dataTableObj.rows.add(rows).draw();
-                $('#loading-filter').hide();
-            },
-            error: function() {
-                this.tryCount++;
-                if (this.tryCount <= this.retryLimit) {
-                    $.ajax(this);
-                    return;
-                }
-                alert('Terjadi kesalahan server, tidak dapat mengambil data')
-                $('#loading-filter').hide();
-            }
+        $('.btn-get-data').click(function() {
+            applyFilters()
+            table.ajax.reload()
         })
-    }
+
+        $('.btn-clear-filter').click(function() {
+            $('#filter-kode, #filter-nama').val('')
+            applyFilters()
+            table.ajax.reload()
+        })
+    });
 </script>

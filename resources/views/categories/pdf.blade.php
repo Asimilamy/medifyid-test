@@ -67,7 +67,7 @@
                 <td>{{ $item->supplier }}</td>
                 <td class="number">{{ number_format($item->harga_beli, 0, ',', '.') }}</td>
                 <td class="number">{{ $item->laba }}%</td>
-                <td class="number">{{ number_format($item->harga_beli + $item->harga_beli * $item->laba / 100, 0, ',', '.') }}</td>
+                <td class="number">{{ number_format($item->harga_jual, 0, ',', '.') }}</td>
             </tr>
             @empty
             <tr>

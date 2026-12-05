@@ -3,87 +3,71 @@
 <script src="https://cdn.datatables.net/1.12.1/js/dataTables.bootstrap5.min.js"></script>
 
 <script>
-    var start_date = '';
-    var end_date = '';
-    var data_per_fetch = 500;
-    var data_fetched = 0;
+    var filters = {};
+
+    // Filters take effect when applied, so paging and sorting ignore values typed afterwards.
+    function applyFilters() {
+        filters = {
+            kode: $('#filter-kode').val(),
+            nama: $('#filter-nama').val(),
+            hargamin: $('#filter-harga-min').val(),
+            hargamax: $('#filter-harga-max').val(),
+        }
+        // The download uses the same filters as the table.
+        $('#btn-export').attr('href', $('#btn-export').data('url') + '?' + $.param(filters))
+    }
 
     $(document).ready(function() {
-        $('#table').DataTable({
-            searching: false,
-            order: [[0, 'desc']],
-        });
-        getData()
-    });
+        applyFilters()
 
-    $('.btn-get-data').click(function() {
-        getData()
-    })
+        // render.text() escapes the value, so user input is never treated as HTML.
+        var text = $.fn.dataTable.render.text()
 
-    $('.btn-clear-filter').click(function() {
-        $('#filter-kode, #filter-nama, #filter-harga-min, #filter-harga-max').val('')
-        getData()
-    })
+        var table = $('#table')
+            .on('processing.dt', function(event, settings, processing) {
+                $('#loading-filter').toggle(processing)
+            })
+            .DataTable({
+                searching: false,
+                processing: false,
+                serverSide: true,
+                order: [[0, 'desc']],
+                ajax: {
+                    url: '{{ url("master-items/search") }}',
+                    data: function(params) {
+                        return $.extend(params, filters)
+                    },
+                    error: function() {
+                        $('#loading-filter').hide()
+                        alert('Terjadi kesalahan server, tidak dapat mengambil data')
+                    },
+                },
+                columns: [
+                    { data: 'kode', render: text },
+                    { data: 'nama', render: text },
+                    { data: 'jenis', render: text },
+                    { data: 'harga_beli' },
+                    { data: 'harga_jual' },
+                    { data: 'supplier', render: text },
+                    {
+                        data: 'kode',
+                        orderable: false,
+                        render: function(kode) {
+                            return `<a href="{{ url('master-items/view') }}/` + encodeURIComponent(kode) + `" class="btn btn-primary">View</a>`
+                        },
+                    },
+                ],
+            })
 
-    // DataTables renders cell values as HTML, so user input has to be escaped.
-    function escapeHtml(value) {
-        return $('<div>').text(value).html()
-    }
-
-    function getData(){
-
-        $('#loading-filter').show();
-        var dataTableObj = $('#table').DataTable();
-        var filter_kode = $('#filter-kode').val()
-        var filter_nama = $('#filter-nama').val()
-        var filter_harga_min = $('#filter-harga-min').val()
-        var filter_harga_max = $('#filter-harga-max').val()
-        var filters = { kode: filter_kode, nama: filter_nama, hargamin: filter_harga_min, hargamax: filter_harga_max }
-        // The download uses the filters applied to the table, not values typed afterwards.
-        $('#btn-export').attr('href', $('#btn-export').data('url') + '?' + $.param(filters))
-        dataTableObj.clear().draw();
-
-        $.ajax({
-            url: '{{url("master-items/search")}}',
-            dataType: 'json',
-            tryCount: 0,
-            retryLimit: 3,
-            data: filters,
-            success: function(results) {
-                var data = results.data
-
-                $.each(data, function(index, item) {
-                    array_temp = [];
-                    var harga_jual = item.harga_beli + item.harga_beli * item.laba / 100;
-                    harga_jual = Math.round(harga_jual)
-                    var kode = encodeURIComponent(item.kode);
-
-                    var html = `<a href="{{url('master-items/view/')}}/` + kode + `" class="btn btn-primary">View</a>`
-
-                    $.each(item, function(obj_name, obj_value) {
-                        if (obj_name == 'laba') return false;
-                        array_temp.push(escapeHtml(obj_value))
-                    })
-                    array_temp.push(harga_jual)
-                    array_temp.push(escapeHtml(item.supplier))
-                    array_temp.push(html)
-
-
-                    dataTableObj.row.add(array_temp).draw(true);
-                });
-                $('#loading-filter').hide();
-            },
-            error: function(xhr, textStatus, errorThrown) {
-                this.tryCount++;
-                if (this.tryCount <= this.retryLimit) {
-                    $.ajax(this);
-                    return;
-                }
-                alert('Terjadi kesalahan server, tidak dapat mengambil data')
-                $('#loading-filter').hide();
-
-                return;
-            }
+        $('.btn-get-data').click(function() {
+            applyFilters()
+            table.ajax.reload()
         })
-    }
+
+        $('.btn-clear-filter').click(function() {
+            $('#filter-kode, #filter-nama, #filter-harga-min, #filter-harga-max').val('')
+            applyFilters()
+            table.ajax.reload()
+        })
+    });
 </script>
