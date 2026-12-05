@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\MasterItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class MasterItemsController extends Controller
 {
@@ -21,9 +23,15 @@ class MasterItemsController extends Controller
 
         $data_search = MasterItem::query();
 
-        if (!empty($kode)) $data_search = $data_search->where('kode', $kode);
-        if (!empty($nama)) $data_search = $data_search->where('nama', 'LIKE', '%' . $nama . '%');
-        if (!empty($hargamin)) $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
+        if (!empty($kode)) {
+            $data_search = $data_search->where('kode', $kode);
+        }
+        if (!empty($nama)) {
+            $data_search = $data_search->where('nama', 'LIKE', '%' . $nama . '%');
+        }
+        if (!empty($hargamin)) {
+            $data_search = $data_search->where('harga_beli', '>=', $hargamin)->where('harga_beli', '<=', $hargamax);
+        }
 
         $data_search = $data_search->select('kode', 'nama', 'jenis', 'harga_beli', 'laba', 'supplier')->orderBy('id')->get();
 
@@ -54,24 +62,48 @@ class MasterItemsController extends Controller
 
     public function formSubmit(Request $request, $method, $id = 0)
     {
+        abort_unless(in_array($method, ['new', 'edit']), 404);
+
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'max:255'],
+            'item_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
+            'harga_beli' => ['required', 'integer', 'min:0', 'max:2147483647'],
+            'laba' => ['required', 'integer', 'min:0', 'max:2147483647'],
+            'supplier' => ['required', Rule::in(MasterItem::SUPPLIERS)],
+            'jenis' => ['required', Rule::in(MasterItem::JENIS)],
+        ]);
+
         if ($method == 'new') {
-            $data_item = new MasterItem;
+            $data_item = new MasterItem();
             $kode = MasterItem::count('id');
             $kode = $kode + 1;
             $kode = str_pad($kode, 5, '0', STR_PAD_LEFT);
             sleep(3);
         } else {
-            $data_item = MasterItem::find($id);
+            $data_item = MasterItem::findOrFail($id);
             $kode = $data_item->kode;
         }
 
-        $data_item->nama = $request->nama;
-        $data_item->harga_beli = $request->harga_beli;
-        $data_item->laba = $request->laba;
+        $data_item->nama = $validated['nama'];
+        $data_item->harga_beli = $validated['harga_beli'];
+        $data_item->laba = $validated['laba'];
         $data_item->kode = $kode;
-        $data_item->supplier = $request->supplier;
-        $data_item->jenis = $request->jenis;
+        $data_item->supplier = $validated['supplier'];
+        $data_item->jenis = $validated['jenis'];
+
+        $old_foto = $data_item->foto;
+        if ($request->hasFile('item_image')) {
+            $data_item->foto = $request->file('item_image')->store('master_items', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $data_item->foto = null;
+        }
+
         $data_item->save();
+
+        if ($old_foto && $old_foto !== $data_item->foto) {
+            Storage::disk('public')->delete($old_foto);
+        }
 
         return redirect('master-items');
     }
@@ -85,13 +117,12 @@ class MasterItemsController extends Controller
     public function updateRandomData()
     {
         $data = MasterItem::get();
-        foreach($data as $item)
-        {
+        foreach ($data as $item) {
             $kode = $item->id;
             $kode = str_pad($kode, 5, '0', STR_PAD_LEFT);
 
-            $item->harga_beli = rand(100,1000000);
-            $item->laba = rand(10,99);
+            $item->harga_beli = rand(100, 1000000);
+            $item->laba = rand(10, 99);
             $item->kode = $kode;
             $item->supplier = $this->getRandomSupplier();
             $item->jenis = $this->getRandomJenis();
@@ -102,14 +133,14 @@ class MasterItemsController extends Controller
     private function getRandomSupplier()
     {
         $array = ['Tokopaedi','Bukulapuk','TokoBagas','E Commurz','Blublu'];
-        $random = rand(0,4);
+        $random = rand(0, 4);
         return $array[$random];
     }
 
     private function getRandomJenis()
     {
         $array = ['Obat','Alkes','Matkes','Umum','ATK'];
-        $random = rand(0,4);
+        $random = rand(0, 4);
         return $array[$random];
     }
 }

@@ -11,6 +11,9 @@
                 <div class="card-header">Master Item</div>
 
                 <div class="card-body">
+                    @if($data->foto)
+                    <img src="{{ asset('storage/' . $data->foto) }}" class="img-thumbnail mb-3" alt="Foto {{ $data->nama }}" style="max-height: 200px;">
+                    @endif
                     <table>
                         <tr>
                             <th>Nama</th>
