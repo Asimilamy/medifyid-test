@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CategoriesController extends Controller
@@ -44,6 +46,17 @@ class CategoriesController extends Controller
         $items = $category->items()->orderBy('kode')->get();
 
         return view('categories.show', compact('category', 'items'));
+    }
+
+    public function pdf(Category $category)
+    {
+        $items = $category->items()->orderBy('kode')->get();
+        $printedAt = now('Asia/Jakarta');
+        $filename = 'kategori-' . (Str::slug($category->kode) ?: $category->id) . '.pdf';
+
+        return Pdf::loadView('categories.pdf', compact('category', 'items', 'printedAt'))
+            ->setPaper('a4')
+            ->download($filename);
     }
 
     public function edit(Category $category)

@@ -24,6 +24,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
     Route::get('/', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
 
+    Route::get('/categories/{category}/pdf', [App\Http\Controllers\CategoriesController::class, 'pdf'])->name('categories.pdf');
     Route::resource('categories', App\Http\Controllers\CategoriesController::class);
 
     Route::get('/master-items', [App\Http\Controllers\MasterItemsController::class, 'index']);

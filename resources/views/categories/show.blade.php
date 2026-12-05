@@ -27,6 +27,7 @@
                             <td>{{ $category->nama }}</td>
                         </tr>
                     </table>
+                    <a class="btn btn-success mt-2" href="{{ route('categories.pdf', $category) }}">Download PDF</a>
                     <a class="btn btn-info mt-2" href="{{ route('categories.edit', $category) }}">Edit</a>
                     <form method="POST" action="{{ route('categories.destroy', $category) }}" class="d-inline" onsubmit="return confirm('Hapus kategori ini?');">
                         @csrf
